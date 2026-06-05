@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд маркетинга — сеть клиник</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5;--card:#fff;--border:#e5e7eb;
+  --blue:#2563eb;--blue-l:#dbeafe;
+  --green:#16a34a;--green-l:#dcfce7;
+  --red:#dc2626;--red-l:#fee2e2;
+  --amber:#d97706;--amber-l:#fef3c7;
+  --gray:#6b7280;--dark:#111827;
+  --teal:#0d9488;--purple:#7c3aed;--orange:#ea580c;--pink:#db2777;
+}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--dark);font-size:13px}
+.page{max-width:1400px;margin:0 auto;padding:10px 14px}
+.header{background:linear-gradient(135deg,#1e3a5f,#2563eb);border-radius:12px;padding:14px 20px;color:#fff;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.header h1{font-size:16px;font-weight:700;margin-bottom:2px}
+.header p{font-size:11px;opacity:.75}
+.hbadge{background:rgba(255,255,255,.15);border-radius:20px;padding:4px 12px;font-size:11px}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);font-size:12px;font-weight:500;color:var(--gray);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tab:hover:not(.active){border-color:var(--blue);color:var(--blue)}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;margin-bottom:10px}
+.kpi{background:var(--card);border-radius:8px;border:1px solid var(--border);padding:9px 11px}
+.kpi-label{font-size:10px;color:var(--gray);margin-bottom:3px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.kpi-val{font-size:17px;font-weight:700;line-height:1}
+.kpi-sub{font-size:10px;margin-top:3px;display:flex;align-items:center;gap:2px}
+.kpi-bar{height:2px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden}
+.kpi-bar-fill{height:100%;border-radius:2px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.grid-full{margin-bottom:10px}
+@media(max-width:860px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:12px}
+.card-title{font-size:12px;font-weight:600;color:var(--dark);margin-bottom:2px}
+.card-sub{font-size:10px;color:var(--gray);margin-bottom:8px}
+.up{color:var(--green)}.dn{color:var(--red)}.neu{color:var(--gray)}
+.filter-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--card);border-radius:8px;border:1px solid var(--border);padding:8px 12px}
+.filter-label{font-size:11px;color:var(--gray);font-weight:500;white-space:nowrap}
+.filter-btn{padding:3px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;font-size:11px;color:var(--gray);cursor:pointer;transition:all .12s;white-space:nowrap}
+.filter-btn.active{background:var(--blue-l);color:var(--blue);border-color:var(--blue)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:#f8f9fa;padding:7px 9px;text-align:left;font-weight:600;color:var(--gray);border-bottom:1.5px solid var(--border);white-space:nowrap}
+td{padding:6px 9px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:hover td{background:#f9fafb}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.pill-g{background:var(--green-l);color:var(--green)}
+.pill-r{background:var(--red-l);color:var(--red)}
+.pill-a{background:var(--amber-l);color:var(--amber)}
+.pill-b{background:var(--blue-l);color:var(--blue)}
+
+/* PERIOD SELECTOR */
+.period-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--card);border-radius:8px;border:1px solid var(--border);padding:8px 12px}
+.period-group{display:flex;align-items:center;gap:6px}
+.period-group label{font-size:11px;font-weight:600;color:var(--gray);white-space:nowrap}
+.period-group select{padding:4px 8px;border-radius:6px;border:1px solid var(--border);font-size:11px;color:var(--dark);background:var(--bg);cursor:pointer}
+.period-sep{font-size:11px;color:var(--gray)}
+.period-apply{padding:4px 14px;border-radius:6px;background:var(--blue);color:#fff;border:none;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s}
+.period-apply:hover{background:var(--blue-l);color:var(--blue)}
+.period-presets{display:flex;gap:4px;flex-wrap:wrap}
+.preset-btn{padding:3px 9px;border-radius:6px;border:1px solid var(--border);background:transparent;font-size:10px;color:var(--gray);cursor:pointer;transition:all .12s}
+.preset-btn:hover{border-color:var(--blue);color:var(--blue)}
+.preset-btn.active{background:var(--blue-l);color:var(--blue);border-color:var(--blue)}
+
+/* COMPARE */
+.compare-header{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.compare-side{border-radius:10px;padding:10px 14px;border:2px solid}
+.compare-side.period-a{border-color:var(--blue);background:#f0f6ff}
+.compare-side.period-b{border-color:var(--orange);background:#fff8f0}
+.compare-side h3{font-size:12px;font-weight:700;margin-bottom:6px}
+.compare-side.period-a h3{color:var(--blue)}
+.compare-side.period-b h3{color:var(--orange)}
+.compare-kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.ck{background:rgba(255,255,255,.8);border-radius:6px;padding:6px 8px;text-align:center}
+.ck-l{font-size:9px;color:var(--gray);margin-bottom:2px}
+.ck-v{font-size:14px;font-weight:700}
+.delta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;margin-bottom:10px}
+.delta-card{background:var(--card);border-radius:8px;border:1px solid var(--border);padding:9px 11px}
+.delta-label{font-size:10px;color:var(--gray);margin-bottom:3px}
+.delta-val{font-size:16px;font-weight:700}
+.delta-pct{font-size:11px;font-weight:600;margin-top:2px;display:flex;align-items:center;gap:3px}
+.section-title{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="header">
+  <div>
+    <h1>Дашборд маркетинга · Сеть стоматологических клиник</h1>
+    <p>Янв–Сен 2025: все источники · Окт 2025–Май 2026: маркетинговые каналы · 17 городов</p>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <span class="hbadge">Янв 2025 – Май 2026 · 17 мес.</span>
+    <span class="hbadge">17 городов</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('overview')">📊 Обзор</button>
+  <button class="tab" onclick="showTab('channels')">📡 По каналам</button>
+  <button class="tab" onclick="showTab('funnel')">🔽 Воронка</button>
+  <button class="tab" onclick="showTab('compare1')">🔀 Сравнение периодов</button>
+  <button class="tab" onclick="showTab('compare2')">📅 2025 vs 2026</button>
+  <button class="tab" onclick="showTab('share')">🧮 Доля маркетинга</button>
+  <button class="tab" onclick="showTab('table')">📋 Таблица</button>
+</div>
+
+<!-- ═══════ OVERVIEW ═══════ -->
+<div id="tab-overview">
+<div class="kpi-grid" id="kpi-overview"></div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Выручка по месяцам (млн ₽)</div><div class="card-sub">Янв–Сен 2025: все источники (серые) · Окт 2025–Май 2026: маркетинговые каналы (синие)</div><canvas id="ch-rev-all"></canvas></div>
+  <div class="card"><div class="card-title">Лиды и квалы по месяцам</div><div class="card-sub">Все источники</div><canvas id="ch-leads-all"></canvas></div>
+</div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Сделки по месяцам</div><div class="card-sub">Все источники</div><canvas id="ch-deals-all"></canvas></div>
+  <div class="card"><div class="card-title">Средний чек по месяцам (₽К)</div><div class="card-sub">Все источники</div><canvas id="ch-avgcheck-all"></canvas></div>
+</div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">ROMI по каналам</div><div class="card-sub">Окт 2025 – Май 2026 (данные есть)</div><canvas id="ch-romi"></canvas></div>
+  <div class="card"><div class="card-title">ДРР по каналам</div><div class="card-sub">Окт 2025 – Май 2026</div><canvas id="ch-drr"></canvas></div>
+</div>
+</div>
+
+<!-- ═══════ CHANNELS ═══════ -->
+<div id="tab-channels" style="display:none">
+<div class="filter-bar">
+  <span class="filter-label">Метрика:</span>
+  <button class="filter-btn active" onclick="setCh('leads',this)">Лиды</button>
+  <button class="filter-btn" onclick="setCh('quals',this)">Квалы</button>
+  <button class="filter-btn" onclick="setCh('deals',this)">Сделки</button>
+  <button class="filter-btn" onclick="setCh('revenue',this)">Выручка</button>
+  <button class="filter-btn" onclick="setCh('romi',this)">ROMI</button>
+  <button class="filter-btn" onclick="setCh('drr',this)">ДРР</button>
+  <button class="filter-btn" onclick="setCh('budget',this)">Бюджет</button>
+  <button class="filter-btn" onclick="setCh('avgcheck',this)">Ср.чек</button>
+</div>
+<div class="grid-full"><div class="card"><div class="card-title" id="ch-metric-title">Лиды по каналам</div><div class="card-sub">Окт 2025 – Май 2026</div><canvas id="ch-by-channel"></canvas></div></div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">ROMI по каналам</div><div class="card-sub">Дек 2025 – Май 2026</div><canvas id="ch-romi-ch"></canvas></div>
+  <div class="card"><div class="card-title">ДРР по каналам</div><div class="card-sub">Дек 2025 – Май 2026</div><canvas id="ch-drr-ch"></canvas></div>
+</div>
+</div>
+
+<!-- ═══════ FUNNEL ═══════ -->
+<div id="tab-funnel" style="display:none">
+<div class="grid-full"><div class="card"><div class="card-title">Воронка — Янв 2025 – Май 2026</div><div class="card-sub">Лиды → Квалы → Сделки (все источники)</div><canvas id="ch-funnel"></canvas></div></div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Конверсия лид→квал (%)</div><div class="card-sub">По каналам · Май 2026</div><canvas id="ch-conv-q"></canvas></div>
+  <div class="card"><div class="card-title">Конверсия квал→сделка (%)</div><div class="card-sub">По каналам · Май 2026</div><canvas id="ch-conv-d"></canvas></div>
+</div>
+<div class="grid-full"><div class="card">
+  <div class="section-title">Воронка по каналам — Май 2026</div>
+  <div class="tbl-wrap"><table><thead><tr><th>Канал</th><th class="num">Лиды</th><th class="num">Квалы</th><th class="num">Конв%</th><th class="num">Проходы</th><th class="num">Сделки</th><th class="num">Конв%</th><th class="num">Выручка</th><th class="num">Ср.чек</th><th class="num">ROMI</th><th class="num">ДРР</th></tr></thead>
+  <tbody id="funnel-tbody"></tbody></table></div>
+</div></div>
+</div>
+
+<!-- ═══════ COMPARE 1: Period selector ═══════ -->
+<div id="tab-compare1" style="display:none">
+<div class="section-title">Сравнение двух произвольных периодов</div>
+<div class="period-bar">
+  <span class="period-sep" style="font-weight:600;color:var(--blue)">Период А:</span>
+  <div class="period-group">
+    <label>с</label>
+    <select id="pa-from"></select>
+    <label>по</label>
+    <select id="pa-to"></select>
+  </div>
+  <span class="period-sep" style="margin:0 4px;color:var(--gray)">vs</span>
+  <span class="period-sep" style="font-weight:600;color:var(--orange)">Период Б:</span>
+  <div class="period-group">
+    <label>с</label>
+    <select id="pb-from"></select>
+    <label>по</label>
+    <select id="pb-to"></select>
+  </div>
+  <button class="period-apply" onclick="runCompare1()">Сравнить</button>
+  <div class="period-presets">
+    <span class="filter-label" style="margin-left:4px">Быстро:</span>
+    <button class="preset-btn" onclick="setPreset('q1_25','q1_26')">Q1 2025 vs Q1 2026</button>
+    <button class="preset-btn" onclick="setPreset('h1_25','h1_26')">1П 2025 vs 1П 2026</button>
+    <button class="preset-btn" onclick="setPreset('jan25','jan26')">Янв 2025 vs Янв 2026</button>
+    <button class="preset-btn" onclick="setPreset('mar25','mar26')">Мар 2025 vs Мар 2026</button>
+  </div>
+</div>
+
+<div class="compare-header" id="compare-header-1"></div>
+<div class="delta-grid" id="delta-grid-1"></div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Выручка (млн ₽)</div><canvas id="cmp-revenue"></canvas></div>
+  <div class="card"><div class="card-title">Лиды</div><canvas id="cmp-leads"></canvas></div>
+</div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Сделки</div><canvas id="cmp-deals"></canvas></div>
+  <div class="card"><div class="card-title">Средний чек (₽К)</div><canvas id="cmp-avgcheck"></canvas></div>
+</div>
+</div>
+
+<!-- ═══════ COMPARE 2: 2025 vs 2026 ═══════ -->
+<div id="tab-compare2" style="display:none">
+<div class="section-title">2025 vs 2026 — год к году по одноимённым месяцам</div>
+<div class="filter-bar">
+  <span class="filter-label">Метрика:</span>
+  <button class="filter-btn active" onclick="setYoy('revenue',this)">Выручка</button>
+  <button class="filter-btn" onclick="setYoy('leads',this)">Лиды</button>
+  <button class="filter-btn" onclick="setYoy('deals',this)">Сделки</button>
+  <button class="filter-btn" onclick="setYoy('quals',this)">Квалы</button>
+  <button class="filter-btn" onclick="setYoy('avgcheck',this)">Ср.чек</button>
+</div>
+<div class="grid-full"><div class="card"><div class="card-title" id="yoy-title">Выручка 2025 vs 2026 (одноимённые месяцы)</div><div class="card-sub">Янв–Сен 2025 (все источники) · Окт–Дек 2025 + Янв–Май 2026 (маркетинговые каналы)</div><canvas id="ch-yoy"></canvas></div></div>
+<div class="grid-full"><div class="card">
+  <div class="section-title">Динамика год к году — детали</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Месяц</th><th class="num">2025</th><th class="num">2026</th><th class="num">Δ абс.</th><th class="num">Δ %</th><th class="num">Оценка</th></tr></thead>
+    <tbody id="yoy-tbody"></tbody>
+  </table></div>
+</div></div>
+</div>
+
+<!-- ═══════ SHARE ═══════ -->
+<div id="tab-share" style="display:none">
+<div class="section-title">Доля маркетинговых каналов в выручке сети · Янв–Май 2026</div>
+<div class="kpi-grid" id="share-kpis"></div>
+<div class="grid-2">
+  <div class="card"><div class="card-title">Выручка: маркетинг vs общая сеть (млн ₽)</div><canvas id="ch-share-bar"></canvas></div>
+  <div class="card"><div class="card-title">Доля маркетинга в выручке сети (%)</div><canvas id="ch-share-trend"></canvas></div>
+</div>
+</div>
+
+<!-- ═══════ TABLE ═══════ -->
+<div id="tab-table" style="display:none">
+<div class="filter-bar">
+  <span class="filter-label">Канал:</span>
+  <button class="filter-btn active" onclick="setTbl('ИТОГО',this)">ИТОГО (все)</button>
+  <button class="filter-btn" onclick="setTbl('Соцсети',this)">Соцсети</button>
+  <button class="filter-btn" onclick="setTbl('СЕО/Сайт',this)">СЕО/Сайт</button>
+  <button class="filter-btn" onclick="setTbl('Я.Карты',this)">Я.Карты</button>
+  <button class="filter-btn" onclick="setTbl('2ГИС',this)">2ГИС</button>
+  <button class="filter-btn" onclick="setTbl('ПроДокторов',this)">ПроДокторов</button>
+  <button class="filter-btn" onclick="setTbl('Офлайн',this)">Офлайн</button>
+</div>
+<div class="card"><div class="card-title" id="tbl-title">ИТОГО — все источники</div>
+  <div class="tbl-wrap"><table><thead><tr>
+    <th>Месяц</th><th class="num">Бюджет</th><th class="num">Лиды</th><th class="num">Квалы</th>
+    <th class="num">Конв.квал</th><th class="num">Проходы</th><th class="num">Сделки</th>
+    <th class="num">Выручка</th><th class="num">Ср.чек</th><th class="num">ROMI</th><th class="num">ДРР</th>
+  </tr></thead><tbody id="main-tbody"></tbody></table></div>
+</div>
+</div>
+
+</div><!-- /page -->
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════════════
+
+// Full timeline: Jan 2025 → May 2026 (17 months)
+const ALL_MONTHS = [
+  'Янв 25','Фев 25','Мар 25','Апр 25','Май 25',
+  'Июн 25','Июл 25','Авг 25','Сен 25',
+  'Окт 25','Ноя 25','Дек 25',
+  'Янв 26','Фев 26','Мар 26','Апр 26','Май 26'
+];
+const MKT_MONTHS = ['Окт 25','Ноя 25','Дек 25','Янв 26','Фев 26','Мар 26','Апр 26','Май 26'];
+
+// 2025 data (Новая_таблица.xlsx) — ALL sources total
+const D25 = {
+  revenue:[13360720,12190388,28958562,31866864,29602219,32693603,30224713,22476966,16126930],
+  deals:  [78,63,240,193,210,229,244,201,281],
+  leads:  [237,225,1086,1204,1111,1137,1860,1291,2973],
+  quals:  [205,177,687,663,664,348,971,657,970],
+};
+D25.avgcheck = D25.revenue.map((r,i)=>D25.deals[i]?Math.round(r/D25.deals[i]):null);
+
+// 2026 data from маркетинг report (Oct25-May26) — marketing channels only
+// Oct–Dec 25 + Jan–May 26
+const MKT = {
+  revenue:[33759405,44280682,49601476,44571677,33362751,60336677,57023497,48604624],
+  deals:  [204,280,309,299,271,292,288,300],
+  leads:  [3024,2352,3801,4072,4216,2884,3022,2518],
+  quals:  [967,773,1307,1433,1487,1390,1490,1392],
+  prokhody:[684,930,980,1087,1106,1239,1289,1186],
+  budget: [null,null,2031505,2155389,2373440,2636383,2739863,3175006],
+  romi:   [null,null,23.42,19.68,13.06,21.89,19.81,14.31],
+  drr:    [null,null,0.041,0.048,0.071,0.044,0.048,0.065],
+};
+MKT.avgcheck = MKT.revenue.map((r,i)=>MKT.deals[i]?Math.round(r/MKT.deals[i]):null);
+
+// ALL SOURCES combined: Янв25–Сен25 (все источники) + Окт25–Май26 (маркетинговые каналы)
+const FULL_REV   = [...D25.revenue, ...MKT.revenue];
+const FULL_DEALS = [...D25.deals,   ...MKT.deals];
+const FULL_LEADS = [...D25.leads,   ...MKT.leads];
+const FULL_QUALS = [...D25.quals,   ...MKT.quals];
+const FULL_AVG   = FULL_REV.map((r,i)=>FULL_DEALS[i]?Math.round(r/FULL_DEALS[i]):null);
+
+// Channel data (Oct25-May26 only)
+const CH_DATA = {
+  "ИТОГО":       {leads:[3024,2352,3801,4072,4216,2884,3022,2518],quals:[967,773,1307,1433,1487,1390,1490,1392],deals:[204,280,309,299,271,292,288,300],revenue:[33759405,44280682,49601476,44571677,33362751,60336677,57023497,48604624],budget:[null,null,2031505,2155389,2373440,2636383,2739863,3175006],romi:[null,null,23.42,19.68,13.06,21.89,19.81,14.31],drr:[null,null,0.041,0.048,0.071,0.044,0.048,0.065],prokhody:[684,930,980,1087,1106,1239,1289,1186]},
+  "Соцсети":     {leads:[80,45,70,139,249,85,45,65],quals:[21,18,60,68,104,65,35,26],deals:[4,6,18,17,19,19,9,9],revenue:[1001600,1090600,1303350,3519599,2957419,4323981,963891,970700],budget:[null,null,320000,320000,320000,506708,506708,506708],romi:[null,null,3.07,10.0,8.24,7.53,0.90,0.92],drr:[null,null,0.246,0.091,0.108,0.117,0.526,0.522],prokhody:[15,15,63,53,74,63,28,23]},
+  "СЕО/Сайт":   {leads:[866,872,853,859,879,720,731,632],quals:[251,309,290,307,255,242,247,389],deals:[38,66,60,63,50,56,51,89],revenue:[8514075,10391592,11506884,9006924,7123909,12039031,13372924,14957843],budget:[null,null,150016,254996,308560,269990,369990,439990],romi:[null,null,75.70,34.32,22.09,43.59,35.14,33.00],drr:[null,null,0.013,0.028,0.043,0.022,0.028,0.029],prokhody:[155,221,209,231,180,229,220,339]},
+  "Я.Карты":    {leads:[709,544,783,1022,1010,733,703,387],quals:[167,173,193,299,272,363,394,261],deals:[39,53,55,74,50,55,73,53],revenue:[5320610,11888659,8996952,10434170,6968135,10772031,14005627,8380504],budget:[null,null,628800,628800,628800,628800,628800,628800],romi:[null,null,13.31,15.59,10.08,16.13,21.27,12.33],drr:[null,null,0.070,0.060,0.090,0.058,0.045,0.075],prokhody:[130,161,178,259,228,227,281,165]},
+  "2ГИС":        {leads:[875,758,996,1042,999,838,803,654],quals:[245,172,246,297,274,436,433,396],deals:[39,36,63,66,52,66,52,51],revenue:[4583100,4609201,8152622,8130679,2324735,13670127,10889899,7664930],budget:[null,null,855010,855010,855010,1035351,1035351,1306871],romi:[null,null,8.54,8.51,1.72,12.20,9.52,4.87],drr:[null,null,0.105,0.105,0.368,0.076,0.095,0.171],prokhody:[145,151,197,258,228,312,286,277]},
+  "ПроДокторов": {leads:[31,60,381,526,547,218,230,233],quals:[14,28,198,235,284,164,193,177],deals:[3,9,17,19,24,23,29,32],revenue:[498010,516000,928785,2225118,2810817,3436263,4856969,2995049],budget:[null,null,77679,96583,150204,184560,187567,282133],romi:[null,null,10.96,22.04,17.71,17.62,24.89,9.62],drr:[null,null,0.084,0.043,0.053,0.054,0.039,0.094],prokhody:[13,27,54,87,115,140,151,134]},
+  "Офлайн":      {leads:[462,7,257,188,230,44,229,60],quals:[269,7,215,149,192,25,61,33],deals:[81,95,75,47,44,59,49,51],revenue:[13842010,13795430,14445246,10259280,8752687,14464757,10006387,10912733],budget:[null,null,null,null,110866,2130913,827184,1092840],romi:[null,null,null,null,null,null,null,8.99],drr:[null,null,null,null,null,null,null,0.100],prokhody:[226,289,208,157,188,205,224,168]},
+};
+Object.keys(CH_DATA).forEach(ch=>{const d=CH_DATA[ch];d.avgcheck=d.revenue.map((r,i)=>d.deals[i]?Math.round(r/d.deals[i]):null);});
+
+// Share data
+const SHARE_M   = ['Янв 26','Фев 26','Мар 26','Апр 26','Май 26'];
+const MKT_SALES = [44571677,33362751,60336677,57023497,48604624];
+const TOT_SALES = [281267820,249743552,306384524,283259552,247864959];
+const SHARES    = TOT_SALES.map((t,i)=>(MKT_SALES[i]/t*100));
+
+// Colors
+const CH_COLORS = {'ИТОГО':'#111827','Соцсети':'#7c3aed','СЕО/Сайт':'#16a34a','Я.Карты':'#2563eb','2ГИС':'#dc2626','ПроДокторов':'#0d9488','Офлайн':'#d97706'};
+function rgba(hex,a=1){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CHART UTILS
+// ═══════════════════════════════════════════════════════════════════════
+const charts={};
+function mkC(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);return charts[id];}
+const dOpts={responsive:true,maintainAspectRatio:true,aspectRatio:2.5,
+  plugins:{legend:{labels:{font:{size:10},boxWidth:10,padding:6}},tooltip:{bodyFont:{size:11},titleFont:{size:11}}},
+  scales:{x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:9},maxRotation:30}},
+          y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:9}}}}};
+
+function fmt(v,type='number'){
+  if(v==null)return'—';
+  if(type==='M')return (v/1e6).toFixed(1)+'М';
+  if(type==='K')return Math.round(v/1000)+'К';
+  if(type==='pct')return (v*100).toFixed(1)+'%';
+  if(type==='x')return v.toFixed(1)+'x';
+  if(type==='₽')return'₽'+v.toLocaleString('ru');
+  return v?.toLocaleString('ru');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════════════
+const tabRendered={};
+function showTab(name){
+  ['overview','channels','funnel','compare1','compare2','share','table'].forEach(t=>
+    document.getElementById('tab-'+t).style.display=(t===name)?'block':'none');
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    const names=['overview','channels','funnel','compare1','compare2','share','table'];
+    el.classList.toggle('active',names[i]===name);
+  });
+  if(!tabRendered[name]){tabRendered[name]=true;
+    if(name==='overview')renderOverview();
+    if(name==='channels')renderChannels();
+    if(name==='funnel')renderFunnel();
+    if(name==='compare1')initCompare1();
+    if(name==='compare2')renderYoy('revenue',document.querySelector('#tab-compare2 .filter-btn'));
+    if(name==='share')renderShare();
+    if(name==='table')renderTable('ИТОГО');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// OVERVIEW
+// ═══════════════════════════════════════════════════════════════════════
+function renderOverview(){
+  // KPI (latest = May 2026 from MKT, Apr for comparison)
+  const latIdx=7, prevIdx=6;
+  const kpis=[
+    {l:'Выручка (май 26)',v:'48.6М',sub:`↓−14.8% к апр`,cls:'dn',c:'var(--orange)',p:60},
+    {l:'Лиды (май 26)',v:'2 518',sub:`↓−16.6% к апр`,cls:'dn',c:'var(--blue)',p:65},
+    {l:'Квалы (май 26)',v:'1 392',sub:`↓−6.6% к апр`,cls:'dn',c:'var(--green)',p:70},
+    {l:'Сделки (май 26)',v:'300',sub:`↑+4.2% к апр`,cls:'up',c:'var(--purple)',p:75},
+    {l:'Ср.чек (май 26)',v:'162К',sub:`↓−18% к апр`,cls:'dn',c:'var(--pink)',p:55},
+    {l:'ROMI (май 26)',v:'14.3x',sub:`↓ апр: 19.8x`,cls:'dn',c:'var(--amber)',p:45},
+    {l:'ДРР (май 26)',v:'6.5%',sub:`↑ хуже апр 4.8%`,cls:'dn',c:'var(--red)',p:35},
+    {l:'Бюджет (май 26)',v:'3.18М',sub:`↑+15.9% к апр`,cls:'dn',c:'var(--gray)',p:80},
+  ];
+  document.getElementById('kpi-overview').innerHTML=kpis.map(k=>`
+    <div class="kpi">
+      <div class="kpi-label">${k.l}</div>
+      <div class="kpi-val">${k.v}</div>
+      <div class="kpi-sub ${k.cls}">${k.sub}</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${k.p}%;background:${k.c}"></div></div>
+    </div>`).join('');
+
+  // Revenue all sources
+  mkC('ch-rev-all',{type:'bar',data:{labels:ALL_MONTHS,datasets:[
+    {label:'Выручка млн ₽',data:FULL_REV.map(v=>v?+(v/1e6).toFixed(1):null),
+     backgroundColor:ALL_MONTHS.map((_,i)=>i<9?rgba('#6b7280',0.6):rgba('#2563eb',0.75)),borderRadius:4}
+  ]},options:{...dOpts,aspectRatio:2.8,plugins:{...dOpts.plugins,legend:{display:false}},
+    scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'М'}}}}});
+
+  // Leads all
+  mkC('ch-leads-all',{type:'bar',data:{labels:ALL_MONTHS,datasets:[
+    {label:'Лиды',data:FULL_LEADS,backgroundColor:ALL_MONTHS.map((_,i)=>rgba(i<9?'#6b7280':'#2563eb',0.7)),borderRadius:3},
+    {label:'Квалы',data:FULL_QUALS,backgroundColor:ALL_MONTHS.map((_,i)=>rgba(i<9?'#374151':'#16a34a',0.7)),borderRadius:3},
+  ]},options:{...dOpts,aspectRatio:2.8}});
+
+  // Deals
+  mkC('ch-deals-all',{type:'bar',data:{labels:ALL_MONTHS,datasets:[
+    {label:'Сделки',data:FULL_DEALS,backgroundColor:ALL_MONTHS.map((_,i)=>rgba(i<9?'#6b7280':'#7c3aed',0.75)),borderRadius:4}
+  ]},options:{...dOpts,aspectRatio:2.8,plugins:{...dOpts.plugins,legend:{display:false}}}});
+
+  // Avg check
+  mkC('ch-avgcheck-all',{type:'line',data:{labels:ALL_MONTHS,datasets:[
+    {label:'Ср. чек ₽К',data:FULL_AVG.map(v=>v?Math.round(v/1000):null),
+     borderColor:'#db2777',backgroundColor:rgba('#db2777',0.1),fill:true,pointRadius:4,tension:.3,borderWidth:2}
+  ]},options:{...dOpts,aspectRatio:2.8,plugins:{...dOpts.plugins,legend:{display:false}},
+    scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'К'}}}}});
+
+  // ROMI by channel (Dec+)
+  const romiChs=['СЕО/Сайт','Я.Карты','2ГИС','ПроДокторов','Соцсети'];
+  mkC('ch-romi',{type:'line',data:{labels:MKT_MONTHS,datasets:romiChs.map(ch=>({
+    label:ch,data:CH_DATA[ch].romi,borderColor:CH_COLORS[ch],
+    backgroundColor:'transparent',pointRadius:4,tension:.3,borderWidth:2
+  }))},options:{...dOpts,aspectRatio:2.6,
+    scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'x'}}}}});
+
+  mkC('ch-drr',{type:'line',data:{labels:MKT_MONTHS,datasets:romiChs.map(ch=>({
+    label:ch,data:CH_DATA[ch].drr.map(v=>v?+(v*100).toFixed(1):null),
+    borderColor:CH_COLORS[ch],backgroundColor:'transparent',pointRadius:4,tension:.3,borderWidth:2
+  }))},options:{...dOpts,aspectRatio:2.6,
+    scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'%'}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CHANNELS
+// ═══════════════════════════════════════════════════════════════════════
+let curChMetric='leads';
+const metricKey={leads:'leads',quals:'quals',deals:'deals',revenue:'revenue',romi:'romi',drr:'drr',budget:'budget',avgcheck:'avgcheck'};
+const metricLbl={leads:'Лиды',quals:'Квалы',deals:'Сделки',revenue:'Выручка (млн ₽)',romi:'ROMI (x)',drr:'ДРР (%)',budget:'Бюджет (млн ₽)',avgcheck:'Средний чек (₽К)'};
+
+function renderChannels(){
+  renderChChart();
+  const romiChs=['СЕО/Сайт','Я.Карты','2ГИС','ПроДокторов','Соцсети'];
+  mkC('ch-romi-ch',{type:'line',data:{labels:MKT_MONTHS,datasets:romiChs.map(ch=>({
+    label:ch,data:CH_DATA[ch].romi,borderColor:CH_COLORS[ch],backgroundColor:'transparent',pointRadius:4,tension:.3,borderWidth:2
+  }))},options:{...dOpts,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'x'}}}}});
+  mkC('ch-drr-ch',{type:'line',data:{labels:MKT_MONTHS,datasets:romiChs.map(ch=>({
+    label:ch,data:CH_DATA[ch].drr.map(v=>v?+(v*100).toFixed(1):null),borderColor:CH_COLORS[ch],backgroundColor:'transparent',pointRadius:4,tension:.3,borderWidth:2
+  }))},options:{...dOpts,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'%'}}}}});
+}
+
+function renderChChart(){
+  const chs=['Соцсети','СЕО/Сайт','Я.Карты','2ГИС','ПроДокторов','Офлайн'];
+  document.getElementById('ch-metric-title').textContent=metricLbl[curChMetric]+' по каналам';
+  const yOpts=curChMetric==='revenue'?{callback:v=>v+'М'}:
+               curChMetric==='romi'?{callback:v=>v+'x'}:
+               curChMetric==='drr'?{callback:v=>v+'%'}:
+               curChMetric==='avgcheck'?{callback:v=>v+'К'}:
+               curChMetric==='budget'?{callback:v=>v+'М'}:{};
+  const datasets=chs.map(ch=>{
+    let data=CH_DATA[ch][metricKey[curChMetric]];
+    if(curChMetric==='revenue')data=data.map(v=>v?+(v/1e6).toFixed(1):null);
+    if(curChMetric==='drr')data=data.map(v=>v?+(v*100).toFixed(1):null);
+    if(curChMetric==='budget')data=data.map(v=>v?+(v/1e6).toFixed(2):null);
+    if(curChMetric==='avgcheck')data=data.map(v=>v?Math.round(v/1000):null);
+    return{label:ch,data,backgroundColor:rgba(CH_COLORS[ch],0.75),borderColor:CH_COLORS[ch],borderWidth:1,borderRadius:3};
+  });
+  mkC('ch-by-channel',{type:'bar',data:{labels:MKT_MONTHS,datasets},
+    options:{...dOpts,aspectRatio:2.8,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,...yOpts}}}}});
+}
+function setCh(m,el){curChMetric=m;document.querySelectorAll('#tab-channels .filter-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderChChart();}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FUNNEL
+// ═══════════════════════════════════════════════════════════════════════
+function renderFunnel(){
+  mkC('ch-funnel',{type:'bar',data:{labels:ALL_MONTHS,datasets:[
+    {label:'Лиды',data:FULL_LEADS,backgroundColor:rgba('#2563eb',0.7),borderRadius:2},
+    {label:'Квалы',data:FULL_QUALS,backgroundColor:rgba('#16a34a',0.7),borderRadius:2},
+    {label:'Сделки',data:FULL_DEALS,backgroundColor:rgba('#7c3aed',0.7),borderRadius:2},
+  ]},options:{...dOpts,aspectRatio:3.2}});
+
+  const chs=['СЕО/Сайт','Я.Карты','2ГИС','ПроДокторов','Соцсети','Офлайн'];
+  const i=7; // May 26
+  const cqData=chs.map(ch=>{const l=CH_DATA[ch].leads[i],q=CH_DATA[ch].quals[i];return l?+(q/l*100).toFixed(0):null;});
+  const cdData=chs.map(ch=>{const q=CH_DATA[ch].quals[i],d=CH_DATA[ch].deals[i];return q?+(d/q*100).toFixed(0):null;});
+  mkC('ch-conv-q',{type:'bar',data:{labels:chs,datasets:[{label:'%',data:cqData,backgroundColor:chs.map(ch=>rgba(CH_COLORS[ch],0.8)),borderRadius:4}]},
+    options:{...dOpts,plugins:{...dOpts.plugins,legend:{display:false}},scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,max:100,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'%'}}}}});
+  mkC('ch-conv-d',{type:'bar',data:{labels:chs,datasets:[{label:'%',data:cdData,backgroundColor:chs.map(ch=>rgba(CH_COLORS[ch],0.8)),borderRadius:4}]},
+    options:{...dOpts,plugins:{...dOpts.plugins,legend:{display:false}},scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'%'}}}}});
+
+  const allChs=['ИТОГО','Соцсети','СЕО/Сайт','Я.Карты','2ГИС','ПроДокторов','Офлайн'];
+  const tbody=document.getElementById('funnel-tbody');
+  tbody.innerHTML=allChs.map(ch=>{
+    const d=CH_DATA[ch];const idx=7;
+    const l=d.leads[idx],q=d.quals[idx],p=d.prokhody[idx],s=d.deals[idx],r=d.revenue[idx];
+    const romi=d.romi[idx],drr=d.drr[idx],avg=d.avgcheck[idx];
+    const cq=l?+(q/l*100).toFixed(0)+'%':'—';const cd=q?+(s/q*100).toFixed(0)+'%':'—';
+    const rP=romi?(romi>20?'pill-g':romi>10?'pill-a':'pill-r'):'';
+    const dP=drr?(drr<0.05?'pill-g':drr<0.10?'pill-a':'pill-r'):'';
+    return`<tr>
+      <td><span style="color:${CH_COLORS[ch]||'#111'};font-weight:600">${ch}</span></td>
+      <td class="num">${l?.toLocaleString('ru')||'—'}</td><td class="num">${q?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${cq}</td><td class="num">${p?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${s?.toLocaleString('ru')||'—'}</td><td class="num">${cd}</td>
+      <td class="num">${r?'₽'+r.toLocaleString('ru'):'—'}</td>
+      <td class="num">${avg?'₽'+avg.toLocaleString('ru'):'—'}</td>
+      <td class="num">${romi?`<span class="pill ${rP}">${romi.toFixed(1)}x</span>`:'—'}</td>
+      <td class="num">${drr?`<span class="pill ${dP}">${(drr*100).toFixed(1)}%</span>`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// COMPARE 1 — Period selector
+// ═══════════════════════════════════════════════════════════════════════
+const ALL_MONTH_OPTS=[
+  {v:'jan25',l:'Янв 2025'},{v:'feb25',l:'Фев 2025'},{v:'mar25',l:'Мар 2025'},
+  {v:'apr25',l:'Апр 2025'},{v:'may25',l:'Май 2025'},{v:'jun25',l:'Июн 2025'},
+  {v:'jul25',l:'Июл 2025'},{v:'aug25',l:'Авг 2025'},{v:'sep25',l:'Сен 2025'},
+  {v:'oct25',l:'Окт 2025'},{v:'nov25',l:'Ноя 2025'},{v:'dec25',l:'Дек 2025'},
+  {v:'jan26',l:'Янв 2026'},{v:'feb26',l:'Фев 2026'},{v:'mar26',l:'Мар 2026'},
+  {v:'apr26',l:'Апр 2026'},{v:'may26',l:'Май 2026'},
+];
+// Map month code → data index and source
+function monthToData(code){
+  const map={
+    jan25:{src:'full',i:0},feb25:{src:'full',i:1},mar25:{src:'full',i:2},
+    apr25:{src:'full',i:3},may25:{src:'full',i:4},jun25:{src:'full',i:5},
+    jul25:{src:'full',i:6},aug25:{src:'full',i:7},sep25:{src:'full',i:8},
+    oct25:{src:'full',i:9},nov25:{src:'full',i:10},dec25:{src:'full',i:11},
+    jan26:{src:'full',i:12},feb26:{src:'full',i:13},mar26:{src:'full',i:14},
+    apr26:{src:'full',i:15},may26:{src:'full',i:16},
+  };
+  return map[code];
+}
+function getPeriodData(fromCode,toCode){
+  const a=monthToData(fromCode),b=monthToData(toCode);
+  if(!a||!b)return null;
+  const idxs=[];for(let i=a.i;i<=b.i;i++)idxs.push(i);
+  const labels=idxs.map(i=>ALL_MONTHS[i]);
+  const rev=idxs.map(i=>FULL_REV[i]);
+  const leads=idxs.map(i=>FULL_LEADS[i]);
+  const quals=idxs.map(i=>FULL_QUALS[i]);
+  const deals=idxs.map(i=>FULL_DEALS[i]);
+  const avg=idxs.map(i=>FULL_AVG[i]);
+  const sum=(arr)=>arr.reduce((a,b)=>a+(b||0),0);
+  return{labels,rev,leads,quals,deals,avg,
+    totRev:sum(rev),totLeads:sum(leads),totQuals:sum(quals),totDeals:sum(deals),
+    totAvg:sum(deals)?Math.round(sum(rev)/sum(deals)):null};
+}
+
+function initCompare1(){
+  ['pa-from','pa-to','pb-from','pb-to'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.innerHTML=ALL_MONTH_OPTS.map(o=>`<option value="${o.v}">${o.l}</option>`).join('');
+  });
+  document.getElementById('pa-from').value='jan25';
+  document.getElementById('pa-to').value='mar25';
+  document.getElementById('pb-from').value='jan26';
+  document.getElementById('pb-to').value='mar26';
+  runCompare1();
+}
+
+function setPreset(a,b){
+  const presets={
+    q1_25:{f:'jan25',t:'mar25'},q1_26:{f:'jan26',t:'mar26'},
+    h1_25:{f:'jan25',t:'jun25'},h1_26:{f:'jan26',t:'may26'},
+    jan25:{f:'jan25',t:'jan25'},jan26:{f:'jan26',t:'jan26'},
+    mar25:{f:'mar25',t:'mar25'},mar26:{f:'mar26',t:'mar26'},
+  };
+  const pa=presets[a],pb=presets[b];
+  if(pa&&pb){
+    document.getElementById('pa-from').value=pa.f;document.getElementById('pa-to').value=pa.t;
+    document.getElementById('pb-from').value=pb.f;document.getElementById('pb-to').value=pb.t;
+    runCompare1();
+  }
+}
+
+function runCompare1(){
+  const pa=getPeriodData(document.getElementById('pa-from').value,document.getElementById('pa-to').value);
+  const pb=getPeriodData(document.getElementById('pb-from').value,document.getElementById('pb-to').value);
+  if(!pa||!pb)return;
+  const lA=document.getElementById('pa-from').options[document.getElementById('pa-from').selectedIndex].text+' – '+document.getElementById('pa-to').options[document.getElementById('pa-to').selectedIndex].text;
+  const lB=document.getElementById('pb-from').options[document.getElementById('pb-from').selectedIndex].text+' – '+document.getElementById('pb-to').options[document.getElementById('pb-to').selectedIndex].text;
+
+  // Compare header
+  document.getElementById('compare-header-1').innerHTML=`
+    <div class="compare-side period-a">
+      <h3>Период А: ${lA}</h3>
+      <div class="compare-kpis">
+        <div class="ck"><div class="ck-l">Выручка</div><div class="ck-v" style="color:var(--blue)">${(pa.totRev/1e6).toFixed(1)}М</div></div>
+        <div class="ck"><div class="ck-l">Лиды</div><div class="ck-v" style="color:var(--blue)">${pa.totLeads.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Сделки</div><div class="ck-v" style="color:var(--blue)">${pa.totDeals.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Квалы</div><div class="ck-v" style="color:var(--blue)">${pa.totQuals.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Ср.чек</div><div class="ck-v" style="color:var(--blue)">${pa.totAvg?Math.round(pa.totAvg/1000)+'К':'—'}</div></div>
+      </div>
+    </div>
+    <div class="compare-side period-b">
+      <h3>Период Б: ${lB}</h3>
+      <div class="compare-kpis">
+        <div class="ck"><div class="ck-l">Выручка</div><div class="ck-v" style="color:var(--orange)">${(pb.totRev/1e6).toFixed(1)}М</div></div>
+        <div class="ck"><div class="ck-l">Лиды</div><div class="ck-v" style="color:var(--orange)">${pb.totLeads.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Сделки</div><div class="ck-v" style="color:var(--orange)">${pb.totDeals.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Квалы</div><div class="ck-v" style="color:var(--orange)">${pb.totQuals.toLocaleString('ru')}</div></div>
+        <div class="ck"><div class="ck-l">Ср.чек</div><div class="ck-v" style="color:var(--orange)">${pb.totAvg?Math.round(pb.totAvg/1000)+'К':'—'}</div></div>
+      </div>
+    </div>`;
+
+  // Delta cards
+  function delta(a,b,type='abs'){
+    if(!a||!b)return{abs:'—',pct:'—',cls:'neu'};
+    const d=b-a,p=d/a*100;
+    return{abs:(type==='M'?(d/1e6).toFixed(1)+'М':Math.round(d).toLocaleString('ru')),
+           pct:(p>0?'+':'')+p.toFixed(1)+'%',cls:d>=0?'up':'dn'};
+  }
+  const metrics=[
+    {l:'Выручка',a:pa.totRev,b:pb.totRev,type:'M'},
+    {l:'Лиды',a:pa.totLeads,b:pb.totLeads},
+    {l:'Квалы',a:pa.totQuals,b:pb.totQuals},
+    {l:'Сделки',a:pa.totDeals,b:pb.totDeals},
+    {l:'Ср. чек',a:pa.totAvg,b:pb.totAvg},
+  ];
+  document.getElementById('delta-grid-1').innerHTML=metrics.map(m=>{
+    const d=delta(m.a,m.b,m.type||'abs');
+    const aFmt=m.type==='M'?(m.a/1e6).toFixed(1)+'М':m.a?Math.round(m.a).toLocaleString('ru'):'—';
+    const bFmt=m.type==='M'?(m.b/1e6).toFixed(1)+'М':m.b?Math.round(m.b).toLocaleString('ru'):'—';
+    return`<div class="delta-card">
+      <div class="delta-label">${m.l}: А→Б</div>
+      <div class="delta-val">${d.abs}</div>
+      <div class="delta-pct ${d.cls}">${d.pct}</div>
+      <div style="font-size:10px;color:var(--gray);margin-top:4px">${aFmt} → ${bFmt}</div>
+    </div>`;
+  }).join('');
+
+  // Charts — show both periods side by side (overlap or separate)
+  const maxLen=Math.max(pa.labels.length,pb.labels.length);
+  const lbls=[...Array(maxLen)].map((_,i)=>i+1+'мес');
+  const padA=(arr)=>[...arr,...Array(maxLen-arr.length).fill(null)];
+  const padB=padA;
+
+  mkC('cmp-revenue',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Период А',data:padA(pa.rev).map(v=>v?+(v/1e6).toFixed(1):null),backgroundColor:rgba('#2563eb',0.7),borderRadius:3},
+    {label:'Период Б',data:padB(pb.rev).map(v=>v?+(v/1e6).toFixed(1):null),backgroundColor:rgba('#ea580c',0.7),borderRadius:3},
+  ]},options:{...dOpts,aspectRatio:2.4,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'М'}}}}});
+  mkC('cmp-leads',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Период А',data:padA(pa.leads),backgroundColor:rgba('#2563eb',0.7),borderRadius:3},
+    {label:'Период Б',data:padB(pb.leads),backgroundColor:rgba('#ea580c',0.7),borderRadius:3},
+  ]},options:{...dOpts,aspectRatio:2.4}});
+  mkC('cmp-deals',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Период А',data:padA(pa.deals),backgroundColor:rgba('#2563eb',0.7),borderRadius:3},
+    {label:'Период Б',data:padB(pb.deals),backgroundColor:rgba('#ea580c',0.7),borderRadius:3},
+  ]},options:{...dOpts,aspectRatio:2.4}});
+  mkC('cmp-avgcheck',{type:'bar',data:{labels:lbls,datasets:[
+    {label:'Период А',data:padA(pa.avg).map(v=>v?Math.round(v/1000):null),backgroundColor:rgba('#2563eb',0.7),borderRadius:3},
+    {label:'Период Б',data:padB(pb.avg).map(v=>v?Math.round(v/1000):null),backgroundColor:rgba('#ea580c',0.7),borderRadius:3},
+  ]},options:{...dOpts,aspectRatio:2.4,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'К'}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// COMPARE 2 — YoY 2025 vs 2026
+// ═══════════════════════════════════════════════════════════════════════
+// Overlap months: Jan-May (both years have data)
+const YOY_MONTHS=['Январь','Февраль','Март','Апрель','Май'];
+const YOY_DATA={
+  revenue:{y25:[13360720,12190388,28958562,31866864,29602219],y26:[44571677,33362751,60336677,57023497,48604624]},
+  leads:  {y25:[237,225,1086,1204,1111],y26:[4072,4216,2884,3022,2518]},
+  deals:  {y25:[78,63,240,193,210],y26:[299,271,292,288,300]},
+  quals:  {y25:[205,177,687,663,664],y26:[1433,1487,1390,1490,1392]},
+  avgcheck:{y25:[171291,193498,120661,165113,140963],y26:[149069,123110,206632,197998,162015]},
+};
+const YOY_LABELS={revenue:'Выручка (млн ₽)',leads:'Лиды',deals:'Сделки',quals:'Квалы',avgcheck:'Ср. чек (₽К)'};
+let curYoy='revenue';
+
+function renderYoy(m,el){
+  curYoy=m;
+  document.querySelectorAll('#tab-compare2 .filter-btn').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('yoy-title').textContent=YOY_LABELS[m]+' — 2025 vs 2026 (Янв–Май)';
+  const d=YOY_DATA[m];
+  const isRev=m==='revenue',isChk=m==='avgcheck';
+  const fmt25=d.y25.map(v=>isRev?+(v/1e6).toFixed(1):isChk?Math.round(v/1000):v);
+  const fmt26=d.y26.map(v=>isRev?+(v/1e6).toFixed(1):isChk?Math.round(v/1000):v);
+  const yCb=isRev?v=>v+'М':isChk?v=>v+'К':undefined;
+  mkC('ch-yoy',{type:'bar',data:{labels:YOY_MONTHS,datasets:[
+    {label:'2025',data:fmt25,backgroundColor:rgba('#6b7280',0.65),borderRadius:4},
+    {label:'2026',data:fmt26,backgroundColor:rgba('#2563eb',0.75),borderRadius:4},
+  ]},options:{...dOpts,aspectRatio:3.0,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,...(yCb?{callback:yCb}:{})}}}}});
+
+  // Table
+  const tbody=document.getElementById('yoy-tbody');
+  tbody.innerHTML=YOY_MONTHS.map((mn,i)=>{
+    const a=d.y25[i],b=d.y26[i];const diff=b-a,pct=a?diff/a*100:null;
+    const aFmt=isRev?(a/1e6).toFixed(1)+'М':isChk?'₽'+a.toLocaleString('ru'):a.toLocaleString('ru');
+    const bFmt=isRev?(b/1e6).toFixed(1)+'М':isChk?'₽'+b.toLocaleString('ru'):b.toLocaleString('ru');
+    const dFmt=isRev?(diff/1e6).toFixed(1)+'М':isChk?'₽'+Math.round(diff).toLocaleString('ru'):Math.round(diff).toLocaleString('ru');
+    const cls=diff>=0?'pill-g':'pill-r';
+    return`<tr>
+      <td><strong>${mn}</strong></td>
+      <td class="num">${aFmt}</td><td class="num">${bFmt}</td>
+      <td class="num">${diff>=0?'+':''}${dFmt}</td>
+      <td class="num"><span class="pill ${cls}">${pct!=null?(pct>=0?'+':'')+pct.toFixed(1)+'%':'—'}</span></td>
+      <td class="num"><span class="pill ${cls}">${diff>=0?'↑ Рост':'↓ Снижение'}</span></td>
+    </tr>`;
+  }).join('');
+}
+function setYoy(m,el){renderYoy(m,el);}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SHARE
+// ═══════════════════════════════════════════════════════════════════════
+function renderShare(){
+  document.getElementById('share-kpis').innerHTML=SHARE_M.map((m,i)=>`
+    <div class="kpi"><div class="kpi-label">${m}</div>
+    <div class="kpi-val" style="color:var(--blue)">${SHARES[i].toFixed(1)}%</div>
+    <div class="kpi-sub neu">${(MKT_SALES[i]/1e6).toFixed(1)}М из ${(TOT_SALES[i]/1e6).toFixed(0)}М</div>
+    <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${SHARES[i]*4}%;background:var(--blue)"></div></div>
+    </div>`).join('');
+  mkC('ch-share-bar',{type:'bar',data:{labels:SHARE_M,datasets:[
+    {label:'Общая сеть (млн ₽)',data:TOT_SALES.map(v=>+(v/1e6).toFixed(0)),backgroundColor:rgba('#6b7280',0.5),borderRadius:3},
+    {label:'Маркетинг (млн ₽)',data:MKT_SALES.map(v=>+(v/1e6).toFixed(0)),backgroundColor:rgba('#2563eb',0.8),borderRadius:3},
+  ]},options:{...dOpts,scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'М'}}}}});
+  mkC('ch-share-trend',{type:'line',data:{labels:SHARE_M,datasets:[
+    {label:'Доля %',data:SHARES.map(v=>+v.toFixed(1)),borderColor:'#2563eb',backgroundColor:rgba('#2563eb',0.1),fill:true,pointRadius:5,tension:.3,borderWidth:2,pointBackgroundColor:'#2563eb'},
+  ]},options:{...dOpts,plugins:{...dOpts.plugins,legend:{display:false}},
+    scales:{x:dOpts.scales.x,y:{...dOpts.scales.y,min:10,max:25,ticks:{...dOpts.scales.y.ticks,callback:v=>v+'%'}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// TABLE
+// ═══════════════════════════════════════════════════════════════════════
+function renderTable(ch){
+  document.getElementById('tbl-title').textContent=ch==='ИТОГО'?'ИТОГО — маркетинговые каналы (Окт 2025 – Май 2026)':ch+' — Окт 2025 – Май 2026';
+  const D=CH_DATA[ch];
+  document.getElementById('main-tbody').innerHTML=MKT_MONTHS.map((m,i)=>{
+    const bud=D.budget[i],l=D.leads[i],q=D.quals[i],p=D.prokhody[i],s=D.deals[i],r=D.revenue[i];
+    const romi=D.romi[i],drr=D.drr[i],avg=D.avgcheck[i];
+    const cq=l&&q?+(q/l*100).toFixed(0)+'%':'—';
+    const rP=romi?(romi>20?'pill-g':romi>10?'pill-a':'pill-r'):'';
+    const dP=drr?(drr<0.05?'pill-g':drr<0.10?'pill-a':'pill-r'):'';
+    return`<tr>
+      <td><strong>${m}</strong></td>
+      <td class="num">${bud?bud.toLocaleString('ru'):'—'}</td>
+      <td class="num">${l?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${q?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${cq}</td>
+      <td class="num">${p?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${s?.toLocaleString('ru')||'—'}</td>
+      <td class="num">${r?'₽'+r.toLocaleString('ru'):'—'}</td>
+      <td class="num">${avg?'₽'+avg.toLocaleString('ru'):'—'}</td>
+      <td class="num">${romi?`<span class="pill ${rP}">${romi.toFixed(1)}x</span>`:'—'}</td>
+      <td class="num">${drr?`<span class="pill ${dP}">${(drr*100).toFixed(1)}%</span>`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+function setTbl(ch,el){document.querySelectorAll('#tab-table .filter-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderTable(ch);}
+
+// INIT
+renderOverview();
+</script>
+</body>
+</html>
